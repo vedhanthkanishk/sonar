@@ -1,24 +1,33 @@
-
 pipeline {
     agent any
 
-   
-    stages {
+    tools {
+        jdk 'JDK-25'
+        maven 'Maven-3.10'
+    }
 
-        stage('Git Checkout') {
+    stages {
+        stage('Environment Verification') {
             steps {
-                echo 'Fetching code from GitHub'
+                bat 'java -version'
+                bat 'mvn -version'
+            }
+        }
+
+        stage('SCM Synchronization') {
+            steps {
+                echo 'Fetching source code from GitHub'
                 checkout scm
             }
         }
 
-        stage('Maven Validation') {
+        stage('Static Verification') {
             steps {
                 bat 'mvn validate'
             }
         }
 
-        stage('Build and Test') {
+        stage('Compilation & Automated Testing') {
             steps {
                 bat 'mvn clean package'
             }
@@ -32,10 +41,8 @@ pipeline {
 
         stage('SonarQube Analysis') {
             steps {
-                echo 'Running SonarQube Analysis'
-
                 withSonarQubeEnv('SonarQube-Local') {
-                    bat 'mvn sonar:sonar -Dsonar.projectKey=Jenkins-Calculator'
+                    bat 'mvn sonar:sonar'
                 }
             }
         }
@@ -43,11 +50,10 @@ pipeline {
 
     post {
         success {
-            echo 'Build and SonarQube Analysis Successful!'
+            echo 'Build and SonarQube analysis completed!'
         }
-
         failure {
-            echo 'Build Failed. Check Console Output.'
+            echo 'Pipeline failed. Check Console Output.'
         }
     }
 }
